@@ -1,0 +1,59 @@
+name: Build, deploy, and test
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TF_IN_AUTOMATION: 'true'
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.14.6'
+          terraform_wrapper: false
+
+      - name: Check the runner environment
+        run: |
+          terraform version
+          docker version
+          docker ps
+
+      - name: Initialize and validate Terraform
+        run: |
+          terraform init -input=false -no-color
+          terraform fmt -check
+          terraform validate -no-color
+
+      - name: Plan the Docker deployment
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Build Flask and deploy both containers
+        id: apply
+        run: terraform apply -input=false -no-color tfplan
+
+      - name: Verify running containers and the reverse proxy
+        run: |
+          docker ps --filter network=app-net
+          docker network inspect app-net
+          docker inspect nginx --format '{{json .Mounts}}'
+          ./test.sh
+          echo 'Health test exit code: 0'
+
+      - name: Verify the second plan reports no changes
+        run: terraform plan -input=false -no-color -detailed-exitcode
+
+      - name: Destroy the deployment
+        if: ${{ always() && (steps.apply.outcome == 'success' || steps.apply.outcome == 'failure') }}
+        run: terraform destroy -auto-approve -input=false -no-color

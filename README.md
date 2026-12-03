@@ -23,3 +23,7 @@ terraform destroy
 ```
 
 The test prints Flask's health response through Nginx and exits with status `0` on success. The second plan should report `No changes`.
+
+## GitHub Actions
+
+A push to `main` runs the same deployment and test on one GitHub-hosted Ubuntu runner. Terraform uses the runner's local Docker engine to build the Flask image and start both containers. The workflow verifies container networking, the configuration mount, and the proxied health response, then checks for drift and destroys the deployment. See the `Build, deploy, and test` run in the Actions tab for evidence.
