@@ -1,0 +1,17 @@
+.terraform/
+*.tfstate*
+*.tfplan
+tfplan
+destroyplan
+*.tfvars
+*.tfvars.json
+*.tfbackend
+*.pem
+*.key
+.env
+.env.*
+credentials.json
+crash.log
+crash.*.log
+__pycache__/
+.venv/
